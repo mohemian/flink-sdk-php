@@ -58,8 +58,8 @@ return [
         'api_key' => env('FLINK_API_KEY'),
     ],
 
-    // The signing keys are cached for a day (the JWKS endpoint's max-age). `store` null is the
-    // default cache store.
+    // The signing keys are cached for a day (the JWKS endpoint's max-age), per JWKS URL under `key`.
+    // `store` null is the default cache store.
     'cache' => [
         'store' => env('FLINK_CACHE_STORE'),
         'key' => 'flink:jwks',

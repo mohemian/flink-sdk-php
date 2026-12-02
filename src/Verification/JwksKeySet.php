@@ -25,11 +25,12 @@ final readonly class JwksKeySet implements KeySet
 
     public function key(string $kid, string $alg): Key
     {
-        $keys = $this->cache->remember($this->cacheKey, $this->ttl, fn (): array => $this->fetch());
+        $entry = $this->entry();
+        $keys = $this->cache->remember($entry, $this->ttl, fn (): array => $this->fetch());
         // An unknown kid is either a rotation or junk: refetch, but at most once a minute.
-        if (! isset($keys[$kid]) && $this->cache->add($this->cacheKey.':refetch', true, 60)) {
+        if (! isset($keys[$kid]) && $this->cache->add($entry.':refetch', true, 60)) {
             $keys = $this->fetch();
-            $this->cache->put($this->cacheKey, $keys, $this->ttl);
+            $this->cache->put($entry, $keys, $this->ttl);
         }
         if (! isset($keys[$kid])) {
             throw InvalidSignature::unknownKey($kid);
@@ -45,8 +46,17 @@ final readonly class JwksKeySet implements KeySet
 
     public function forget(): void
     {
-        $this->cache->forget($this->cacheKey);
-        $this->cache->forget($this->cacheKey.':refetch');
+        $this->cache->forget($this->entry());
+        $this->cache->forget($this->entry().':refetch');
+    }
+
+    /**
+     * Per JWKS URL: apps sharing a cache store and key (stage and production on one Redis) must never
+     * verify with, or hold back the refetch of, each other's keys.
+     */
+    private function entry(): string
+    {
+        return $this->cacheKey.':jwks:'.hash('sha256', $this->url);
     }
 
     /**
