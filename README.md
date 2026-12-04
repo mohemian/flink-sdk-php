@@ -478,7 +478,8 @@ API key is a new last argument.
   rejection carries the expected type, the reason and the exception class as strings, never the JWT
   or its claims, so a queued listener can take it.
 - `flink.cache` picks the store, key and lifetime of the cached keys; `FLINK_JWKS_URL` overrides
-  where they come from.
+  where they come from. The keys are cached per JWKS URL under that key, so apps sharing a store
+  never verify with each other's keys.
 
 ## Develop
 

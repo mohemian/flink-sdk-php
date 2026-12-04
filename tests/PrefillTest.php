@@ -181,8 +181,9 @@ it('caches the keys in the configured store under the configured key', function 
 
     Flink::prefill($this->jwt([]), TestCase::REF);
 
-    expect(cache()->store('flink')->has('rp:jwks'))->toBeTrue()
-        ->and(cache()->store()->has('rp:jwks'))->toBeFalse();
+    $entry = 'rp:jwks:jwks:'.hash('sha256', TestCase::JWKS);
+    expect(cache()->store('flink')->has($entry))->toBeTrue()
+        ->and(cache()->store()->has($entry))->toBeFalse();
 });
 
 it('fetches the keys from FLINK_JWKS_URL when set', function (): void {
