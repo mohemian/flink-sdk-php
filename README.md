@@ -439,8 +439,9 @@ Flink::fetchResult($sessionId);                               // answered withou
 
 Nothing to change. 1.3 adds the wallet start (`method`, `launch`, `walletInvocation`, appended after
 the existing arguments, so positional calls keep working) and `JourneyCountry::$wallet`. It needs
-flink-services with FLNK-1687 and wallet starts turned on: against a FLINK without them a wallet
-start throws `ResultUnavailable`.
+flink-services with FLNK-1687 and wallet starts turned on. Against a FLINK without FLNK-1687 a
+wallet start throws `ResultUnavailable`; against one with it but wallet starts off, `SessionRefused`
+with `wallet_mode_unavailable`.
 
 ## Upgrading from 1.1 to 1.2
 
