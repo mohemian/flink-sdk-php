@@ -257,3 +257,88 @@ it('says a hosted session has no result, started before its deadline, aborted wi
         expect($e->status)->toBe(409)->and($e->sessionStatus)->toBe($status)->and($e->reason)->toBe($reason);
     }
 })->with([['started', null], ['aborted', 'link_expired'], ['aborted', 'return_expired']]);
+
+// A wallet start (FLNK-1687): the link takes the person to their EUDI wallet.
+it('starts a wallet session and sends its launch and invocation', function (): void {
+    $this->startAnswer = fn (): mixed => Http::response([
+        'session_id' => TestCase::SESSION,
+        'tenant_id' => TestCase::TENANT,
+        'link' => ['url' => 'https://web.test/w/handle-1', 'expires_at' => '2026-11-04T12:15:00.000Z'],
+    ], 201);
+
+    $session = Flink::startSession(TestCase::JOURNEY, 'at', clientIp: '203.0.113.7', method: 'wallet', launch: 'wallet_app', walletInvocation: 'app');
+
+    expect($session->url)->toBe('https://web.test/w/handle-1');
+    Http::assertSent(fn (Request $request): bool => $request->url() === LINK_START_URL
+        && $request->data() === ['country' => 'at', 'method' => 'wallet', 'launch' => 'wallet_app', 'wallet_invocation' => 'app', 'client_ip' => '203.0.113.7']);
+});
+
+it("passes FLINK's wallet refusals on", function (string $code): void {
+    $this->startAnswer = fn (): mixed => Http::response(['statusCode' => 400, 'code' => $code], 400);
+
+    try {
+        Flink::startSession(TestCase::JOURNEY, 'at', method: 'wallet');
+        $this->fail('no exception');
+    } catch (SessionRefused $e) {
+        expect($e->reason)->toBe($code);
+    }
+})->with(['wallet_not_offered', 'method_conflict']);
+
+it('refuses wallet arguments that do not fit together before spending a start', function (array $args): void {
+    expect(fn () => Flink::startSession(TestCase::JOURNEY, ...$args))->toThrow(InvalidArgumentException::class);
+    Http::assertNothingSent();
+})->with([
+    'launch without the wallet' => [['country' => 'at', 'launch' => 'hosted']],
+    'an invocation without the wallet' => [['country' => 'at', 'walletInvocation' => 'app']],
+    'the wallet without a country' => [['method' => 'wallet']],
+    'the wallet and an eID' => [['country' => 'at', 'eidEntry' => 2, 'method' => 'wallet']],
+    'an unknown method' => [['country' => 'at', 'method' => 'nfc']],
+    'an unknown launch' => [['country' => 'at', 'method' => 'wallet', 'launch' => 'walletApp']],
+    'an unknown invocation' => [['country' => 'at', 'method' => 'wallet', 'walletInvocation' => 'wallet-app']],
+]);
+
+it('leaves launch and invocation out when not given, so FLINK applies its defaults', function (): void {
+    $this->startAnswer = fn (): mixed => Http::response([
+        'session_id' => TestCase::SESSION,
+        'tenant_id' => TestCase::TENANT,
+        'link' => ['url' => 'https://web.test/w/handle-1', 'expires_at' => '2026-11-04T12:15:00.000Z'],
+    ], 201);
+
+    Flink::startSession(TestCase::JOURNEY, 'at', method: 'wallet');
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === LINK_START_URL
+        && $request->data() === ['country' => 'at', 'method' => 'wallet']);
+});
+
+// A FLINK from before FLNK-1687 drops the fields it does not know and starts a hosted session.
+it('reports a wallet start answered with another kind of link as unavailable', function (): void {
+    $this->startAnswer = fn (): mixed => Http::response([
+        'session_id' => TestCase::SESSION,
+        'tenant_id' => TestCase::TENANT,
+        'link' => ['url' => 'https://web.test/h/handle-1', 'expires_at' => '2026-11-04T12:15:00.000Z'],
+    ], 201);
+
+    try {
+        Flink::startSession(TestCase::JOURNEY, 'at', method: 'wallet');
+        $this->fail('no exception');
+    } catch (ResultUnavailable $e) {
+        expect($e->status)->toBe(201);
+    }
+});
+
+// That FLINK refuses the hosted start it made of it when its hosted starts are off.
+it('reports a wallet start refused as a hosted start as unavailable', function (): void {
+    $this->startAnswer = fn (): mixed => Http::response(['statusCode' => 400, 'code' => 'hosted_mode_unavailable'], 400);
+
+    try {
+        Flink::startSession(TestCase::JOURNEY, 'at', method: 'wallet');
+        $this->fail('no exception');
+    } catch (ResultUnavailable $e) {
+        expect($e->status)->toBe(400);
+    }
+});
+
+it('refuses a wallet start with an empty country before spending a start', function (): void {
+    expect(fn () => Flink::startSession(TestCase::JOURNEY, '', method: 'wallet'))->toThrow(InvalidArgumentException::class);
+    Http::assertNothingSent();
+});

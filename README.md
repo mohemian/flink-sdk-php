@@ -233,6 +233,7 @@ $read = Flink::fetchCountries($journey);   // the journey's public id
 foreach ($read->countries as $country) {   // the journey's order, its primary market first
     $country->country;                     // 'se', or a test market 'se-test'
     $country->eids;                        // each: id, label (per locale, always 'en'), logoUri, kind
+    $country->wallet;                      // null, or label, logoUri, invocations (FLNK-1687)
 }
 $read->countryLabels;                      // FLINK's own country names, keyed 'XA'; otherwise use your locale data
 ```
@@ -336,7 +337,7 @@ from a session whose return was never confirmed.
 ### Let the person choose on FLINK's screens (hosted start)
 
 Needs flink-services with hosted starts turned on (FLNK-1272, mohemian/flink-services#1535); until then
-FLINK refuses the start with `hosted_mode_unavailable`. Leave out the eID, or the country too, and the
+FLINK refuses the start with `hosted_mode_unavailable`. Leave out the eID and `method`, or the country too, and the
 person chooses on FLINK's own screens, while you still get the session id and a link, so the result
 and any webhook connect to your user:
 
@@ -379,6 +380,43 @@ if (is_string($code) && Flink::completeReturn($sessionId, $code)) {
 }
 ```
 
+### Send a person straight to their EUDI wallet
+
+Needs flink-services with FLNK-1687. Where `fetchCountries()` lists a `wallet` for a country, start with that
+country and `method: 'wallet'`, and the link takes the person to their EUDI wallet with no choice screen:
+
+```php
+$session = Flink::startSession($journey, 'at', clientIp: $request->ip(), userAgent: $request->userAgent(),
+    method: 'wallet', launch: 'wallet_app');
+```
+
+Store the session id and send the person to `$session->url`, and confirm the return and fetch the result as
+for a direct start.
+
+- `launch: 'wallet_app'` sends a phone straight to the wallet app; `'hosted'`, the default, opens FLINK's
+  wallet screen (one tap on a phone, a QR code on a desktop). A desktop always gets the QR code.
+- `walletInvocation` (`app` or `standard`) picks the country's own wallet app or the standard wallet link,
+  only where the country's `wallet->invocations` offers both.
+- The link opens up to 10 times within 15 minutes (`expiresAt`); the wallet request is made when it is
+  opened. Only the browser whose wallet completed the session gets the return code; if the wallet's
+  redirect never arrives, opening the link again in that browser, or reloading FLINK's screen there,
+  gets a new one, until 75 minutes after the start, and you redeem one of them.
+- New `SessionRefused` reasons: `wallet_not_offered`, `wallet_mode_unavailable` (wallet starts are
+  not turned on for that FLINK yet) and `method_conflict`. Where the wallet's route requires
+  the applicant notice or consent captured, which this package does not send, FLINK refuses with
+  `notice_required` or `consent_required`. `launch` or `walletInvocation`
+  without `method: 'wallet'`, and a wallet start without a country or with an eID, throw
+  `InvalidArgumentException` before FLINK is asked.
+- A FLINK from before wallet starts does not know these fields, drops them, and makes it a hosted
+  start. The package throws `ResultUnavailable` for both of that FLINK's answers: status 201, a
+  session whose link is not a wallet link, which it does not return, and status 400, its
+  `hosted_mode_unavailable` when its hosted starts are off. Send the person nowhere, and start again
+  once that FLINK has wallet starts. Where such a FLINK's journey requires capture, it may refuse with
+  `notice_required` or `consent_required` instead, which a FLINK with wallet starts also answers for
+  the wallet's own route.
+- Use `launch: 'wallet_app'` only for a person you know has a wallet app: a phone without one cannot
+  follow the wallet link, and opening FLINK's link again then shows its wallet screen.
+
 ## Testing your app
 
 `Flink::fake()` verifies against a key generated for the test, and signs assertions your config
@@ -396,6 +434,13 @@ $fake->results(['givenName' => ['value' => 'Erika', 'source' => 'urn:flink:sourc
 $fake->serveResults(['givenName' => ['value' => 'Erika', 'source' => 'urn:flink:source:eid:oidc']]);
 Flink::fetchResult($sessionId);                               // answered without FLINK, no key needed
 ```
+
+## Upgrading from 1.2 to 1.3
+
+Nothing to change. 1.3 adds the wallet start (`method`, `launch`, `walletInvocation`, appended after
+the existing arguments, so positional calls keep working) and `JourneyCountry::$wallet`. It needs
+flink-services with FLNK-1687 and wallet starts turned on: against a FLINK without them a wallet
+start throws `ResultUnavailable`.
 
 ## Upgrading from 1.1 to 1.2
 

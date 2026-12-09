@@ -98,11 +98,21 @@ final readonly class Flink
      *
      * - `$country` and `$eidEntry` (one of the journey's countries and eIDs, as `fetchCountries()`
      *   lists them): the link takes the person straight to that eID's login, with no FLINK screen.
-     * - `$country` only: FLINK's own web flow opens at the choice of method for that country (hosted).
-     * - neither: it opens at the choice of country (hosted). The person chooses on FLINK's screens
+     * - `$country` only (no `$eidEntry` or `$method`): FLINK's own web flow opens at the choice of
+     *   method for that country (hosted).
+     * - none of them: it opens at the choice of country (hosted). The person chooses on FLINK's screens
      *   and you still get the session id, so a webhook or a return connects to your user.
      *
-     * `$eidEntry` without `$country` throws `InvalidArgumentException`. A hosted link opens once and
+     * - `$country` and `$method: 'wallet'` (a country `fetchCountries()` lists a `wallet` for, FLNK-1687):
+     *   the link takes the person to their EUDI wallet. `$launch: 'wallet_app'` sends a phone straight to
+     *   the wallet app (only for a person you know has one: a phone without it cannot follow the link); `'hosted'`, the default, opens FLINK's wallet screen (a QR code on a desktop).
+     *   `$walletInvocation` (`app` or `standard`) chooses, where the country's `invocations` offers both.
+     *   The link opens up to 10 times within 15 minutes, and only the browser whose wallet completed the
+     *   session gets the return code.
+     *
+     * `$eidEntry` without `$country` throws `InvalidArgumentException`, and so do `$launch` or
+     * `$walletInvocation` without `$method: 'wallet'`, and a wallet start without `$country` or with
+     * `$eidEntry`. A hosted link opens once and
      * lands on a page that opens nothing until the person's browser continues from it. The journey
      * must then finish, and its return be redeemed, by the session's `hostedDeadlineAt`
      * (see `fetchSession()`): at most 8 hours after the start, earlier when FLINK's idle cutoff is
@@ -125,14 +135,14 @@ final readonly class Flink
      *
      * @param  array{revision?: string, locale?: string}|null  $notice
      *
-     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, or a `$clientReferenceId` FLINK would refuse
+     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, wallet arguments that do not fit together, or a `$clientReferenceId` FLINK would refuse
      * @throws SessionRefused FLINK will not start it, and says why
-     * @throws ResultUnavailable 403 a client without `flow-session:write`, 404 a journey this credential may not start, 429 too many starts, or FLINK unreachable
+     * @throws ResultUnavailable 403 a client without `flow-session:write`, 404 a journey this credential may not start, 429 too many starts, FLINK unreachable, or a wallet start a FLINK without wallet starts made a hosted one (status 201 with its link, 400 with its `hosted_mode_unavailable`)
      * @throws MissingConfiguration
      */
-    public function startSession(string $journey, ?string $country = null, ?int $eidEntry = null, ?string $clientIp = null, ?string $userAgent = null, ?array $notice = null, ?string $clientReferenceId = null): LinkSession
+    public function startSession(string $journey, ?string $country = null, ?int $eidEntry = null, ?string $clientIp = null, ?string $userAgent = null, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null, ?string $launch = null, ?string $walletInvocation = null): LinkSession
     {
-        return $this->app->make(ResultClient::class)->startSession($journey, $country, $eidEntry, $clientIp, $userAgent, $notice, $clientReferenceId);
+        return $this->app->make(ResultClient::class)->startSession($journey, $country, $eidEntry, $clientIp, $userAgent, $notice, $clientReferenceId, $method, $launch, $walletInvocation);
     }
 
     /**

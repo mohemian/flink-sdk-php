@@ -19,7 +19,7 @@ beforeEach(function (): void {
             ['country' => 'se', 'eids' => [
                 ['id' => 41, 'label' => ['en' => 'Freja'], 'logo_uri' => 'https://cdn.test/freja.svg', 'kind' => 'redirect'],
                 ['id' => 42, 'label' => ['en' => 'BankID', 'sv' => 'BankID'], 'kind' => 'login'],
-            ]],
+            ], 'wallet' => ['label' => ['en' => 'EUDI Wallet'], 'logo_uri' => 'https://cdn.test/eudi.svg', 'invocations' => ['app', 'standard', 'teleport']]],
             ['country' => 'de', 'eids' => []],
         ],
         'country_labels' => ['XA' => ['en' => 'Conformance A']],
@@ -46,6 +46,10 @@ it("reads a journey's countries and the eIDs it offers in each", function (): vo
         ->and($read->countries[0]->eids[1]->logoUri)->toBeNull()
         ->and($read->countries[1]->country)->toBe('de')
         ->and($read->countries[1]->eids)->toBe([])
+        ->and($read->countries[0]->wallet?->label)->toBe(['en' => 'EUDI Wallet'])
+        ->and($read->countries[0]->wallet?->logoUri)->toBe('https://cdn.test/eudi.svg')
+        ->and($read->countries[0]->wallet?->invocations)->toBe(['app', 'standard'])
+        ->and($read->countries[1]->wallet)->toBeNull()
         ->and($read->countryLabels)->toBe(['XA' => ['en' => 'Conformance A']]);
     Http::assertSent(fn (Request $request): bool => $request->url() === COUNTRIES_URL && $request->method() === 'GET'
         && ! $request->hasHeader('X-Api-Key'));
@@ -74,6 +78,8 @@ it('refuses an answer that is not a countries answer', function (mixed $body): v
 })->with([
     'no countries' => [['country_labels' => []]],
     'a country with no eID list' => [['countries' => [['country' => 'se']], 'country_labels' => []]],
+    'a wallet with no English label' => [['countries' => [['country' => 'se', 'eids' => [], 'wallet' => ['label' => []]]], 'country_labels' => []]],
+    'a wallet that is not an object' => [['countries' => [['country' => 'se', 'eids' => [], 'wallet' => 'EUDI Wallet']], 'country_labels' => []]],
     'an eID with no English label' => [['countries' => [['country' => 'se', 'eids' => [['id' => 1, 'label' => [], 'kind' => 'redirect']]]]]],
     'an eID whose id is a string' => [['countries' => [['country' => 'se', 'eids' => [['id' => '41', 'label' => ['en' => 'Freja'], 'kind' => 'redirect']]]]]],
     'no body' => [null],
