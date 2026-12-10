@@ -104,15 +104,13 @@ final readonly class Flink
      *   and you still get the session id, so a webhook or a return connects to your user.
      *
      * - `$country` and `$method: 'wallet'` (a country `fetchCountries()` lists a `wallet` for, FLNK-1687):
-     *   the link takes the person to their EUDI wallet. `$launch: 'wallet_app'` sends a phone straight to
-     *   the wallet app (only for a person you know has one: a phone without it cannot follow the link); `'hosted'`, the default, opens FLINK's wallet screen (a QR code on a desktop).
-     *   `$walletInvocation` (`app` or `standard`) chooses, where the country's `invocations` offers both.
+     *   the link takes the person to their EUDI wallet, through small pages in the journey's branding:
+     *   one tap to the wallet on a phone, the browser's hand-off or a QR code on a desktop.
      *   The link opens up to 10 times within 15 minutes, and only the browser whose wallet completed the
      *   session gets the return code.
      *
-     * `$eidEntry` without `$country` throws `InvalidArgumentException`, and so do `$launch` or
-     * `$walletInvocation` without `$method: 'wallet'`, and a wallet start without `$country` or with
-     * `$eidEntry`. A hosted link opens once and
+     * `$eidEntry` without `$country` throws `InvalidArgumentException`, and so does a wallet start
+     * without `$country` or with `$eidEntry`. A hosted link opens once and
      * lands on a page that opens nothing until the person's browser continues from it. The journey
      * must then finish, and its return be redeemed, by the session's `hostedDeadlineAt`
      * (see `fetchSession()`): at most 8 hours after the start, earlier when FLINK's idle cutoff is
@@ -140,9 +138,9 @@ final readonly class Flink
      * @throws ResultUnavailable 403 a client without `flow-session:write`, 404 a journey this credential may not start, 429 too many starts, FLINK unreachable, or a wallet start a FLINK without wallet starts made a hosted one (status 201 with its link, 400 with its `hosted_mode_unavailable`)
      * @throws MissingConfiguration
      */
-    public function startSession(string $journey, ?string $country = null, ?int $eidEntry = null, ?string $clientIp = null, ?string $userAgent = null, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null, ?string $launch = null, ?string $walletInvocation = null): LinkSession
+    public function startSession(string $journey, ?string $country = null, ?int $eidEntry = null, ?string $clientIp = null, ?string $userAgent = null, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null): LinkSession
     {
-        return $this->app->make(ResultClient::class)->startSession($journey, $country, $eidEntry, $clientIp, $userAgent, $notice, $clientReferenceId, $method, $launch, $walletInvocation);
+        return $this->app->make(ResultClient::class)->startSession($journey, $country, $eidEntry, $clientIp, $userAgent, $notice, $clientReferenceId, $method);
     }
 
     /**

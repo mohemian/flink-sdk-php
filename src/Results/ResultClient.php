@@ -154,13 +154,13 @@ final readonly class ResultClient
      * @throws ResultUnavailable 403 a client without `flow-session:write` or not a relying party's backend, 404 a journey this credential may not start, 429 too many starts, FLINK unreachable, or a wallet start a FLINK without wallet starts made a hosted one (status 201 with its link, 400 with its `hosted_mode_unavailable`)
      * @throws MissingConfiguration
      */
-    public function startSession(string $journey, ?string $country, ?int $eidEntry, ?string $clientIp, ?string $userAgent, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null, ?string $launch = null, ?string $walletInvocation = null): LinkSession
+    public function startSession(string $journey, ?string $country, ?int $eidEntry, ?string $clientIp, ?string $userAgent, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null): LinkSession
     {
         // A mistake in the caller's code, so refused before a rate-limited start is spent on it.
         if ($eidEntry !== null && $country === null) {
             throw new \InvalidArgumentException('an eID entry needs its country');
         }
-        $this->assertWalletStart($country, $eidEntry, $method, $launch, $walletInvocation);
+        $this->assertWalletStart($country, $eidEntry, $method);
         // The shape FLINK accepts (FLNK-1279): a mistake in the caller's code, so refused before any call.
         if ($clientReferenceId !== null && preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $clientReferenceId) !== 1) {
             throw new \InvalidArgumentException('clientReferenceId must be 1 to 128 characters from A-Z a-z 0-9 . _ : -');
@@ -169,8 +169,6 @@ final readonly class ResultClient
             'country' => $country,
             'eid_entry' => $eidEntry,
             'method' => $method,
-            'launch' => $launch,
-            'wallet_invocation' => $walletInvocation,
             'client_ip' => $clientIp,
             'user_agent' => $userAgent,
             'notice' => $notice,
@@ -202,13 +200,9 @@ final readonly class ResultClient
     }
 
     /** The wallet fields of a start (FLNK-1687), as FLINK takes them: a typo never starts the wrong way. */
-    private function assertWalletStart(?string $country, ?int $eidEntry, ?string $method, ?string $launch, ?string $walletInvocation): void
+    private function assertWalletStart(?string $country, ?int $eidEntry, ?string $method): void
     {
         if ($method === null) {
-            if ($launch !== null || $walletInvocation !== null) {
-                throw new \InvalidArgumentException("launch and walletInvocation are only for method 'wallet'");
-            }
-
             return;
         }
         if ($method !== 'wallet') {
@@ -219,12 +213,6 @@ final readonly class ResultClient
         }
         if ($eidEntry !== null) {
             throw new \InvalidArgumentException("pass either an eID entry or method 'wallet', not both");
-        }
-        if ($launch !== null && ! in_array($launch, ['hosted', 'wallet_app'], true)) {
-            throw new \InvalidArgumentException("launch must be 'hosted' or 'wallet_app'");
-        }
-        if ($walletInvocation !== null && ! in_array($walletInvocation, ['app', 'standard'], true)) {
-            throw new \InvalidArgumentException("walletInvocation must be 'app' or 'standard'");
         }
     }
 

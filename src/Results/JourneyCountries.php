@@ -70,12 +70,8 @@ final readonly class JourneyCountries
             return null;
         }
         $logo = $value['logo_uri'] ?? null;
-        $invocations = array_values(array_filter(
-            is_array($value['invocations'] ?? null) ? $value['invocations'] : [],
-            fn (mixed $i): bool => $i === 'app' || $i === 'standard',
-        ));
 
-        return new JourneyCountryWallet($label, is_string($logo) ? $logo : null, $invocations);
+        return new JourneyCountryWallet($label, is_string($logo) ? $logo : null);
     }
 
     /**

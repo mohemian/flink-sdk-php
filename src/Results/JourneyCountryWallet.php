@@ -19,12 +19,5 @@ final readonly class JourneyCountryWallet
         public array $label,
         /** Its logo, to show beside the label; null when it has none. */
         public ?string $logoUri,
-        /**
-         * Where the country offers both its own wallet app and the standard wallet link: the
-         * `walletInvocation` values to choose between. Empty: there is no choice.
-         *
-         * @var list<'app'|'standard'>
-         */
-        public array $invocations = [],
     ) {}
 }

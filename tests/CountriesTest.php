@@ -48,7 +48,6 @@ it("reads a journey's countries and the eIDs it offers in each", function (): vo
         ->and($read->countries[1]->eids)->toBe([])
         ->and($read->countries[0]->wallet?->label)->toBe(['en' => 'EUDI Wallet'])
         ->and($read->countries[0]->wallet?->logoUri)->toBe('https://cdn.test/eudi.svg')
-        ->and($read->countries[0]->wallet?->invocations)->toBe(['app', 'standard'])
         ->and($read->countries[1]->wallet)->toBeNull()
         ->and($read->countryLabels)->toBe(['XA' => ['en' => 'Conformance A']]);
     Http::assertSent(fn (Request $request): bool => $request->url() === COUNTRIES_URL && $request->method() === 'GET'
