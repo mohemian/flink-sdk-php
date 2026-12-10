@@ -27,11 +27,12 @@ final readonly class FlowSession
          * return link with a `flink_return_code` when it completed. An abandoned one never comes back:
          * it stays `started` until the deadline, then `fetchResult()` answers `aborted`,
          * reason `link_expired` (`return_expired` if a code was issued and not redeemed). False for a direct start,
-         * which can also return with no code.
+         * which can also return with no code. True as well for a wallet start (FLNK-1687), which has no
+         * `hostedDeadlineAt`: its browser can ask for a new code for up to 75 minutes after the start.
          */
         public bool $returnsWithCode = false,
         /**
-         * With `returnsWithCode`: when the journey must be completed and its return redeemed by: at most 8 hours
+         * With `returnsWithCode` on a hosted session (null for a wallet start): when the journey must be completed and its return redeemed by: at most 8 hours
          * after the start, earlier when FLINK's idle cutoff is shorter.
          */
         public ?CarbonImmutable $hostedDeadlineAt = null,
