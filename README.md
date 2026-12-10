@@ -393,8 +393,9 @@ $session = Flink::startSession($journey, 'at', clientIp: $request->ip(), userAge
 Store the session id and send the person to `$session->url`, and confirm the return and fetch the result as
 for a direct start.
 
-- `launch: 'wallet_app'` sends a phone straight to the wallet app; `'hosted'`, the default, opens FLINK's
-  wallet screen (one tap on a phone, a QR code on a desktop). A desktop always gets the QR code.
+- `launch: 'wallet_app'` sends a phone straight to the wallet app without any FLINK page; `'hosted'`, the
+  default, opens FLINK's wallet screen (on a phone it opens the wallet by itself and stays as a fallback; a
+  QR code on a desktop). A desktop always gets the QR code.
 - `walletInvocation` (`app` or `standard`) picks the country's own wallet app or the standard wallet link,
   only where the country's `wallet->invocations` offers both.
 - The link opens up to 10 times within 15 minutes (`expiresAt`); the wallet request is made when it is
