@@ -1,11 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ],
+  "extends": ["local>mohemian/renovate-config"],
   "packageRules": [
     {
-      "description": "Policy: minor and patch updates auto-merge (squash) after the 3-day soak; majors never do.",
+      "description": "Policy: minor and patch updates auto-merge (squash) after the 7-day soak; majors never do.",
       "matchUpdateTypes": [
         "minor",
         "patch"
@@ -13,7 +11,7 @@
       "automerge": true
     },
     {
-      "description": "Policy: GitHub Actions digest and pinDigest updates never auto-merge; they keep the 3-day soak (where a timestamp exists) and need review.",
+      "description": "Policy: GitHub Actions digest and pinDigest updates never auto-merge; they keep the 7-day soak (where a timestamp exists) and need review.",
       "matchManagers": [
         "github-actions"
       ],
@@ -56,7 +54,6 @@
     }
   ],
   "dependencyDashboard": true,
-  "minimumReleaseAge": "3d",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
   "automerge": false,
