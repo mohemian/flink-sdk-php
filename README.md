@@ -416,7 +416,8 @@ for a direct start.
   `notice_required` or `consent_required` instead, which a FLINK with wallet starts also answers for
   the wallet's own route.
 - Use `launch: 'wallet_app'` only for a person you know has a wallet app: a phone without one cannot
-  follow the wallet link, and opening FLINK's link again then shows its wallet screen.
+  follow the wallet link, and reloading or opening FLINK's link again in that browser goes to the
+  wallet again.
 
 ## Testing your app
 
