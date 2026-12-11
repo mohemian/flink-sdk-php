@@ -42,7 +42,14 @@ final readonly class JourneyCountries
                 $logo = $eid['logo_uri'] ?? null;
                 $eids[] = new Eid($eid['id'], $label, is_string($logo) ? $logo : null, $eid['kind']);
             }
-            $countries[] = new JourneyCountry($country['country'], $eids);
+            $wallet = null;
+            if (array_key_exists('wallet', $country) && $country['wallet'] !== null) {
+                $wallet = self::wallet($country['wallet']);
+                if (! $wallet instanceof JourneyCountryWallet) {
+                    return null;
+                }
+            }
+            $countries[] = new JourneyCountry($country['country'], $eids, $wallet);
         }
         $labels = [];
         foreach (is_array($body['country_labels'] ?? null) ? $body['country_labels'] : [] as $code => $label) {
@@ -53,6 +60,18 @@ final readonly class JourneyCountries
         }
 
         return new self($countries, $labels);
+    }
+
+    /** A country's wallet (FLNK-1687), or null when it is not one. */
+    private static function wallet(mixed $value): ?JourneyCountryWallet
+    {
+        $label = is_array($value) ? self::text($value['label'] ?? null) : null;
+        if ($label === null) {
+            return null;
+        }
+        $logo = $value['logo_uri'] ?? null;
+
+        return new JourneyCountryWallet($label, is_string($logo) ? $logo : null);
     }
 
     /**

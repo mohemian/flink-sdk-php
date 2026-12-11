@@ -15,7 +15,11 @@ namespace Mohemian\Flink\Exceptions;
  * or send a journey link), and, for a journey that requires the person's consent or notice on
  * some route, `notice_required` or `consent_required` (a hosted person picks the route on FLINK's screens, so FLINK cannot collect it). Also
  * `consent_needs_eid_entry`, FLINK's refusal of a hosted start that carries versioned consent capture,
- * which this package does not send. Handle a code you do not know.
+ * which this package does not send. A wallet start (FLNK-1687) adds `wallet_not_offered` (the journey
+ * offers no wallet in that country, or FLINK verifies none there), `wallet_mode_unavailable` (wallet
+ * starts not turned on for that FLINK yet) and `method_conflict` (the wallet
+ * together with an eID, which this package refuses itself before asking), and `notice_required` or `consent_required`
+ * where the wallet's route requires capture, which this package does not send. Handle a code you do not know.
  */
 final class SessionRefused extends \RuntimeException
 {

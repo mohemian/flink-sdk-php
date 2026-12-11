@@ -143,22 +143,24 @@ final readonly class ResultClient
     }
 
     /**
-     * Start a session behind a FLINK link (FLNK-1182): at one eID of one country, or hosted
-     * (FLNK-1272), with the person choosing on FLINK's screens, when `$eidEntry` is null.
+     * Start a session behind a FLINK link (FLNK-1182): at one eID of one country, at the EUDI wallet
+     * of one country with `$method` 'wallet' (FLNK-1687), or hosted (FLNK-1272), with the person
+     * choosing on FLINK's screens, when neither is given.
      *
      * @param  array{revision?: string, locale?: string}|null  $notice
      *
-     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, or a `$clientReferenceId` FLINK would refuse
+     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, wallet arguments that do not fit together, or a `$clientReferenceId` FLINK would refuse
      * @throws SessionRefused FLINK will not start it, and says why
-     * @throws ResultUnavailable 403 a client without `flow-session:write` or not a relying party's backend, 404 a journey this credential may not start, 429 too many starts, or FLINK unreachable
+     * @throws ResultUnavailable 403 a client without `flow-session:write` or not a relying party's backend, 404 a journey this credential may not start, 429 too many starts, FLINK unreachable, or a wallet start a FLINK without wallet starts made a hosted one (status 201 with its link, 400 with its `hosted_mode_unavailable`)
      * @throws MissingConfiguration
      */
-    public function startSession(string $journey, ?string $country, ?int $eidEntry, ?string $clientIp, ?string $userAgent, ?array $notice = null, ?string $clientReferenceId = null): LinkSession
+    public function startSession(string $journey, ?string $country, ?int $eidEntry, ?string $clientIp, ?string $userAgent, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null): LinkSession
     {
         // A mistake in the caller's code, so refused before a rate-limited start is spent on it.
         if ($eidEntry !== null && $country === null) {
             throw new \InvalidArgumentException('an eID entry needs its country');
         }
+        $this->assertWalletStart($country, $eidEntry, $method);
         // The shape FLINK accepts (FLNK-1279): a mistake in the caller's code, so refused before any call.
         if ($clientReferenceId !== null && preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $clientReferenceId) !== 1) {
             throw new \InvalidArgumentException('clientReferenceId must be 1 to 128 characters from A-Z a-z 0-9 . _ : -');
@@ -166,6 +168,7 @@ final readonly class ResultClient
         $response = $this->post('link', '/journeys/'.rawurlencode($journey).'/sessions', array_filter([
             'country' => $country,
             'eid_entry' => $eidEntry,
+            'method' => $method,
             'client_ip' => $clientIp,
             'user_agent' => $userAgent,
             'notice' => $notice,
@@ -173,6 +176,11 @@ final readonly class ResultClient
         ], fn (mixed $value): bool => ! in_array($value, [null, '', []], true)));
         $code = $response->json('code');
         if ($response->status() === 400 && is_string($code)) {
+            // Only a FLINK from before FLNK-1687, which dropped the wallet fields, refuses a wallet
+            // start as a hosted one: not a refusal of the wallet, which that FLINK does not take at all.
+            if ($method === 'wallet' && $code === 'hosted_mode_unavailable') {
+                throw new ResultUnavailable('FLINK made the wallet start a hosted one: it does not take wallet starts yet', 400);
+            }
             $step = $response->json('step');
             throw new SessionRefused($code, is_string($step) ? $step : null);
         }
@@ -180,8 +188,32 @@ final readonly class ResultClient
             throw ResultUnavailable::answered('link', $response->status());
         }
 
-        return LinkSession::fromResponse($response->json())
+        $session = LinkSession::fromResponse($response->json())
             ?? throw new ResultUnavailable('FLINK answered the link request with something other than a session and its https link', 201);
+        // A FLINK from before FLNK-1687 drops the wallet fields and starts a session on its own
+        // screens instead: never hand that out as the wallet link that was asked for.
+        if ($method === 'wallet' && ! str_starts_with((string) parse_url($session->url, PHP_URL_PATH), '/w/')) {
+            throw new ResultUnavailable('FLINK started a session that is not at the wallet: it does not take wallet starts yet', 201);
+        }
+
+        return $session;
+    }
+
+    /** The wallet fields of a start (FLNK-1687), as FLINK takes them: a typo never starts the wrong way. */
+    private function assertWalletStart(?string $country, ?int $eidEntry, ?string $method): void
+    {
+        if ($method === null) {
+            return;
+        }
+        if ($method !== 'wallet') {
+            throw new \InvalidArgumentException("method must be 'wallet' when given");
+        }
+        if ($country === null || $country === '') {
+            throw new \InvalidArgumentException('a wallet start needs its country: one fetchCountries() lists a wallet for');
+        }
+        if ($eidEntry !== null) {
+            throw new \InvalidArgumentException("pass either an eID entry or method 'wallet', not both");
+        }
     }
 
     /**

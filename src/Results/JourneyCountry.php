@@ -12,5 +12,7 @@ final readonly class JourneyCountry
         /** As session creation takes it: `at`, or a test market `at-test`. */
         public string $country,
         public array $eids,
+        /** The EUDI wallet there (FLNK-1687); null where the journey offers none or FLINK verifies none. */
+        public ?JourneyCountryWallet $wallet = null,
     ) {}
 }
