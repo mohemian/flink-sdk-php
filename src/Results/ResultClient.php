@@ -149,24 +149,26 @@ final readonly class ResultClient
      *
      * @param  array{revision?: string, locale?: string}|null  $notice
      *
-     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, wallet arguments that do not fit together, or a `$clientReferenceId` FLINK would refuse
+     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, wallet arguments that do not fit together, a `$test` that does not fit the country, or a `$clientReferenceId` FLINK would refuse
      * @throws SessionRefused FLINK will not start it, and says why
      * @throws ResultUnavailable 403 a client without `flow-session:write` or not a relying party's backend, 404 a journey this credential may not start, 429 too many starts, FLINK unreachable, or a wallet start a FLINK without wallet starts made a hosted one (status 201 with its link, 400 with its `hosted_mode_unavailable`)
      * @throws MissingConfiguration
      */
-    public function startSession(string $journey, ?string $country, ?int $eidEntry, ?string $clientIp, ?string $userAgent, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null): LinkSession
+    public function startSession(string $journey, ?string $country, ?int $eidEntry, ?string $clientIp, ?string $userAgent, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null, ?bool $test = null): LinkSession
     {
         // A mistake in the caller's code, so refused before a rate-limited start is spent on it.
         if ($eidEntry !== null && $country === null) {
             throw new \InvalidArgumentException('an eID entry needs its country');
         }
         $this->assertWalletStart($country, $eidEntry, $method);
+        $this->assertTestMarker($country, $test);
         // The shape FLINK accepts (FLNK-1279): a mistake in the caller's code, so refused before any call.
         if ($clientReferenceId !== null && preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $clientReferenceId) !== 1) {
             throw new \InvalidArgumentException('clientReferenceId must be 1 to 128 characters from A-Z a-z 0-9 . _ : -');
         }
         $response = $this->post('link', '/journeys/'.rawurlencode($journey).'/sessions', array_filter([
             'country' => $country,
+            'test' => $test,
             'eid_entry' => $eidEntry,
             'method' => $method,
             'client_ip' => $clientIp,
@@ -197,6 +199,21 @@ final readonly class ResultClient
         }
 
         return $session;
+    }
+
+    /**
+     * The test marker of a start (FLNK-1721). One that does not fit the country is refused here: a
+     * FLINK from before it drops the field, and would start the live `at` for `at` with `true`.
+     */
+    private function assertTestMarker(?string $country, ?bool $test): void
+    {
+        if ($test === true && ($country === null || $country === '')) {
+            throw new \InvalidArgumentException('a test start needs its country');
+        }
+        if ($test !== null && $country !== null && preg_match('/^[a-z]{2}(-test)?$/D', $country) === 1
+            && $test !== str_ends_with($country, '-test')) {
+            throw new \InvalidArgumentException("test does not fit country '{$country}': pass both as fetchCountries() lists them");
+        }
     }
 
     /** The wallet fields of a start (FLNK-1687), as FLINK takes them: a typo never starts the wrong way. */

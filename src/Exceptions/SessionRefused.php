@@ -19,7 +19,9 @@ namespace Mohemian\Flink\Exceptions;
  * offers no wallet in that country, or FLINK verifies none there), `wallet_mode_unavailable` (wallet
  * starts not turned on for that FLINK yet) and `method_conflict` (the wallet
  * together with an eID, which this package refuses itself before asking), and `notice_required` or `consent_required`
- * where the wallet's route requires capture, which this package does not send. Handle a code you do not know.
+ * where the wallet's route requires capture, which this package does not send.
+ * `test_conflict` (FLNK-1721) is a `test` that does not fit the market code in `country`, which this
+ * package refuses itself before asking. Handle a code you do not know.
  */
 final class SessionRefused extends \RuntimeException
 {

@@ -109,6 +109,11 @@ final readonly class Flink
      *   The link opens up to 10 times within 15 minutes, and only the browser whose wallet completed the
      *   session gets the return code.
      *
+     * `$test` starts in the country's test environment (FLNK-1721): pass it with `$country` as
+     * `fetchCountries()` lists them. Left out, `AT` is the live country; a FLINK from before FLNK-1721
+     * takes no `AT`. A `$test` that does not fit a market code (`at` with true, `at-test` with false),
+     * or true without `$country`, throws `InvalidArgumentException`.
+     *
      * `$eidEntry` without `$country` throws `InvalidArgumentException`, and so does a wallet start
      * without `$country` or with `$eidEntry`. A hosted link opens once and
      * lands on a page that opens nothing until the person's browser continues from it. The journey
@@ -133,14 +138,14 @@ final readonly class Flink
      *
      * @param  array{revision?: string, locale?: string}|null  $notice
      *
-     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, wallet arguments that do not fit together, or a `$clientReferenceId` FLINK would refuse
+     * @throws \InvalidArgumentException an `$eidEntry` without a `$country`, wallet arguments that do not fit together, a `$test` that does not fit the country, or a `$clientReferenceId` FLINK would refuse
      * @throws SessionRefused FLINK will not start it, and says why
      * @throws ResultUnavailable 403 a client without `flow-session:write`, 404 a journey this credential may not start, 429 too many starts, FLINK unreachable, or a wallet start a FLINK without wallet starts made a hosted one (status 201 with its link, 400 with its `hosted_mode_unavailable`)
      * @throws MissingConfiguration
      */
-    public function startSession(string $journey, ?string $country = null, ?int $eidEntry = null, ?string $clientIp = null, ?string $userAgent = null, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null): LinkSession
+    public function startSession(string $journey, ?string $country = null, ?int $eidEntry = null, ?string $clientIp = null, ?string $userAgent = null, ?array $notice = null, ?string $clientReferenceId = null, ?string $method = null, ?bool $test = null): LinkSession
     {
-        return $this->app->make(ResultClient::class)->startSession($journey, $country, $eidEntry, $clientIp, $userAgent, $notice, $clientReferenceId, $method);
+        return $this->app->make(ResultClient::class)->startSession($journey, $country, $eidEntry, $clientIp, $userAgent, $notice, $clientReferenceId, $method, $test);
     }
 
     /**
