@@ -15,7 +15,7 @@ final readonly class JourneyCountries
         public array $countries,
         /**
          * FLINK's own name for a country where locale data gets it wrong or lacks it, keyed by
-         * uppercase alpha-2. For a country without a `label`; name any other with your own locale data.
+         * uppercase alpha-2. Use it for a country without a `label`; name any other with your own locale data.
          *
          * @var array<string, array<string, string>>
          */

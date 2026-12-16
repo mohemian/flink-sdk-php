@@ -21,7 +21,7 @@ namespace Mohemian\Flink\Exceptions;
  * together with an eID, which this package refuses itself before asking), and `notice_required` or `consent_required`
  * where the wallet's route requires capture, which this package does not send.
  * `test_conflict` (FLNK-1721) is a `test` that does not fit the market code in `country`, which this
- * package refuses itself before asking. Handle a code you do not know.
+ * package refuses itself before asking, with an `InvalidArgumentException`. Handle a code you do not know.
  */
 final class SessionRefused extends \RuntimeException
 {

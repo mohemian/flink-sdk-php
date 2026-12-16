@@ -83,7 +83,7 @@ it('refuses an answer that is not a countries answer', function (mixed $body): v
     'an eID whose id is a string' => [['countries' => [['country' => 'se', 'eids' => [['id' => '41', 'label' => ['en' => 'Freja'], 'kind' => 'redirect']]]]]],
     'an ISO code without a test marker' => [['countries' => [['country' => 'SE', 'eids' => []]]]],
     'a test marker that is not a boolean' => [['countries' => [['country' => 'SE', 'test' => 'yes', 'eids' => []]]]],
-    'a country name with no English' => [['countries' => [['country' => 'SE', 'label' => [], 'eids' => []]]]],
+    'a country name with no English' => [['countries' => [['country' => 'SE', 'test' => false, 'label' => [], 'eids' => []]]]],
     'no body' => [null],
 ]);
 
