@@ -250,6 +250,11 @@ FLINK: its market code (`at`, `at-test`) or the ISO code (`AT` for both).
 - **In a form, send `test` as `1` or `0`** and validate it as `required|boolean`: PHP reads the string
   `'false'` as true, and left out, `AT` is the live country.
 - **Do not write `AT` yourself against a FLINK from before FLNK-1721**: it throws `ResultUnavailable` (400).
+- **A test country's result is signed like a live one**, and no attribute or source marks it as a test. Keep
+  `test` with the session id and never treat that result as a real identity.
+- **A hosted start does not settle live or test** on a journey that covers both: without a country the person
+  chooses, and with one the session can still change country until its first step completes. So do not offer a
+  test country on a journey meant for real identities.
 
 Show `label` where it is set; where it is null, name the country from its first two letters in upper case
 and mark it when `test` is true.
