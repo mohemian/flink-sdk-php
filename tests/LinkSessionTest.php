@@ -325,3 +325,37 @@ it('refuses a wallet start with an empty country before spending a start', funct
     expect(fn () => Flink::startSession(TestCase::JOURNEY, '', method: 'wallet'))->toThrow(InvalidArgumentException::class);
     Http::assertNothingSent();
 });
+
+it('sends the test marker as given (FLNK-1721)', function (string $country, bool $test, array $way, array $sent): void {
+    $this->startAnswer = fn (): mixed => Http::response([
+        'session_id' => TestCase::SESSION,
+        'tenant_id' => TestCase::TENANT,
+        'link' => ['url' => 'https://web.test/w/handle-1', 'expires_at' => '2026-11-04T12:15:00.000Z'],
+    ], 201);
+
+    Flink::startSession(TestCase::JOURNEY, $country, ...$way, test: $test);
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === LINK_START_URL
+        && $request->data() === ['country' => $country, 'test' => $test, ...$sent]);
+})->with([['AT', true], ['AT', false], ['at', false], ['at-test', true]])->with([
+    'an eID' => [['eidEntry' => 2], ['eid_entry' => 2]],
+    'the wallet' => [['method' => 'wallet'], ['method' => 'wallet']],
+    'hosted' => [[], []],
+]);
+
+// A FLINK from before FLNK-1721 drops `test` and would start the live country.
+it('refuses a test marker that does not fit the country before spending a start', function (array $args): void {
+    expect(fn () => Flink::startSession(TestCase::JOURNEY, ...$args))->toThrow(InvalidArgumentException::class);
+    Http::assertNothingSent();
+})->with([
+    'a live market code with test true' => [['country' => 'at', 'method' => 'wallet', 'test' => true]],
+    'a test market code with test false' => [['country' => 'at-test', 'test' => false]],
+    'test true without a country' => [['test' => true]],
+    'test true with an empty country' => [['country' => '', 'test' => true]],
+]);
+
+it('takes test false without a country, a hosted start', function (): void {
+    Flink::startSession(TestCase::JOURNEY, test: false);
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === LINK_START_URL && $request->data() === ['test' => false]);
+});

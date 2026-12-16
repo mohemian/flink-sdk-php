@@ -15,7 +15,7 @@ final readonly class JourneyCountries
         public array $countries,
         /**
          * FLINK's own name for a country where locale data gets it wrong or lacks it, keyed by
-         * uppercase alpha-2. Name every other country with your own locale data.
+         * uppercase alpha-2. Use it for a country without a `label`; name any other with your own locale data.
          *
          * @var array<string, array<string, string>>
          */
@@ -49,7 +49,14 @@ final readonly class JourneyCountries
                     return null;
                 }
             }
-            $countries[] = new JourneyCountry($country['country'], $eids, $wallet);
+            // A FLINK that lists market codes sends neither: there the code says whether it is the test one.
+            // An ISO code does not, so one without `test` is malformed rather than taken for the live country.
+            $test = $country['test'] ?? (preg_match('/^[A-Z]{2}$/D', $country['country']) === 1 ? null : str_ends_with($country['country'], '-test'));
+            $name = self::text($country['label'] ?? null);
+            if (! is_bool($test) || ($name === null && isset($country['label']))) {
+                return null;
+            }
+            $countries[] = new JourneyCountry($country['country'], $eids, $wallet, $test, $name);
         }
         $labels = [];
         foreach (is_array($body['country_labels'] ?? null) ? $body['country_labels'] : [] as $code => $label) {

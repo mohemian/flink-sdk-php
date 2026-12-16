@@ -81,5 +81,35 @@ it('refuses an answer that is not a countries answer', function (mixed $body): v
     'a wallet that is not an object' => [['countries' => [['country' => 'se', 'eids' => [], 'wallet' => 'EUDI Wallet']], 'country_labels' => []]],
     'an eID with no English label' => [['countries' => [['country' => 'se', 'eids' => [['id' => 1, 'label' => [], 'kind' => 'redirect']]]]]],
     'an eID whose id is a string' => [['countries' => [['country' => 'se', 'eids' => [['id' => '41', 'label' => ['en' => 'Freja'], 'kind' => 'redirect']]]]]],
+    'an ISO code without a test marker' => [['countries' => [['country' => 'SE', 'eids' => []]]]],
+    'a test marker that is not a boolean' => [['countries' => [['country' => 'SE', 'test' => 'yes', 'eids' => []]]]],
+    'a country name with no English' => [['countries' => [['country' => 'SE', 'test' => false, 'label' => [], 'eids' => []]]]],
     'no body' => [null],
 ]);
+
+// A test country is told apart by `test`, whichever way this FLINK spells the country (FLNK-1721).
+it('marks test countries from a FLINK that sends market codes', function (): void {
+    $this->countriesAnswer = fn (): mixed => Http::response(['countries' => [
+        ['country' => 'at', 'eids' => []],
+        ['country' => 'at-test', 'eids' => []],
+    ]]);
+
+    [$live, $test] = Flink::fetchCountries(TestCase::JOURNEY)->countries;
+
+    expect([$live->country, $live->test, $live->label])->toBe(['at', false, null])
+        ->and([$test->country, $test->test, $test->label])->toBe(['at-test', true, null]);
+});
+
+it('marks and names test countries from a FLINK that sends ISO codes', function (): void {
+    $this->countriesAnswer = fn (): mixed => Http::response(['countries' => [
+        ['country' => 'AT', 'test' => false, 'label' => ['en' => 'Austria'], 'eids' => []],
+        ['country' => 'AT', 'test' => true, 'label' => ['en' => 'Austria (test)'], 'eids' => []],
+        ['country' => 'DE', 'test' => false, 'label' => null, 'eids' => []],
+    ]]);
+
+    [$live, $test, $unnamed] = Flink::fetchCountries(TestCase::JOURNEY)->countries;
+
+    expect([$live->country, $live->test, $live->label])->toBe(['AT', false, ['en' => 'Austria']])
+        ->and([$test->country, $test->test, $test->label])->toBe(['AT', true, ['en' => 'Austria (test)']])
+        ->and($unnamed->label)->toBeNull();
+});

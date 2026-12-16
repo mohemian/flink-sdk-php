@@ -231,12 +231,33 @@ lacks it and gets `403`:
 ```php
 $read = Flink::fetchCountries($journey);   // the journey's public id
 foreach ($read->countries as $country) {   // the journey's order, its primary market first
-    $country->country;                     // 'se', or a test market 'se-test'
+    $country->country;                     // 'se', or 'se-test' for its test country
+    $country->test;                        // true for a test country (FLNK-1721)
+    $country->label;                       // its name per locale, where FLINK sends one, or null
     $country->eids;                        // each: id, label (per locale, always 'en'), logoUri, kind
     $country->wallet;                      // null, or label, logoUri (FLNK-1687)
 }
-$read->countryLabels;                      // FLINK's own country names, keyed 'XA'; otherwise use your locale data
+$read->countryLabels;                      // FLINK's own names, keyed 'XA', for a country without a label; otherwise use your locale data
 ```
+
+**Test countries (FLNK-1721).** `test` is true for a country's test environment, which has test eIDs only.
+Pass `country` and `test` to `startSession()` as you read them. How `country` is spelled depends on the
+FLINK: its market code (`at`, `at-test`) or the ISO code (`AT` for both).
+
+- **Two entries can share a `country`.** Key, compare and store it together with `test`.
+- **A stored `at` or `at-test` keeps starting the same country.** To find it in the list, compare the first
+  two letters in upper case, and `test`.
+- **In a form, send `test` as `1` or `0`** and validate it as `required|boolean`: PHP reads the string
+  `'false'` as true, and left out, `AT` is the live country.
+- **Do not write `AT` yourself against a FLINK from before FLNK-1721**: it throws `ResultUnavailable` (400).
+- **A test country's result is signed like a live one**, and no attribute or source marks it as a test. Keep
+  `test` with the session id and never treat that result as a real identity.
+- **A hosted start does not settle live or test** on a journey that covers both: without a country the person
+  chooses, and with one the session can still change country until its first step completes. So do not offer a
+  test country on a journey meant for real identities.
+
+Show `label` where it is set; where it is null, name the country from its first two letters in upper case
+and mark it when `test` is true.
 
 It is what FLINK's own web flow offers for the journey: every country it covers, each with the eIDs a
 session there offers (none for a document-only country). FLINK can withdraw an eID without the
@@ -276,8 +297,10 @@ backend then confirms the return and fetches the result:
 use Mohemian\Flink\Exceptions\SessionRefused;
 
 // POST /verify/start   (the person is logged in to your site)
+$request->validate(['test' => 'required|boolean']);                  // 1 or 0, with the country as listed
 try {
-    $session = Flink::startSession($journey, $country, $eidEntry, $request->ip(), $request->userAgent());
+    $session = Flink::startSession($journey, $country, $eidEntry, $request->ip(), $request->userAgent(),
+        test: $request->boolean('test'));
 } catch (SessionRefused $e) {
     // $e->reason: 'unknown_country', 'unknown_eid_entry', 'eid_entry_not_redirect' (e.g. Swedish BankID),
     // 'journey_needs_interaction' ($e->step names the step), 'no_return_link', 'journey_not_runnable'
@@ -343,7 +366,7 @@ and any webhook connect to your user:
 
 ```php
 $session = Flink::startSession($journey, clientIp: $request->ip(), userAgent: $request->userAgent());  // person picks the country
-$session = Flink::startSession($journey, 'at');                                                        // person picks the eID
+$session = Flink::startSession($journey, $country, test: $request->boolean('test'));  // person picks the eID
 ```
 
 Store `$session->sessionId` with your user and send them to `$session->url`, exactly as above. Differences
@@ -383,13 +406,13 @@ if (is_string($code) && Flink::completeReturn($sessionId, $code)) {
 ### Send a person straight to their EUDI wallet
 
 Needs flink-services with FLNK-1687. Where `fetchCountries()` lists a `wallet` for a country, start with that
-country and `method: 'wallet'`, and the link takes the person to their EUDI wallet with no choice screen,
+country, its `test` and `method: 'wallet'`, and the link takes the person to their EUDI wallet with no choice screen,
 through small pages in the journey's branding: one tap to the wallet on a phone, the browser's hand-off or a
 QR code on a desktop:
 
 ```php
-$session = Flink::startSession($journey, 'at', clientIp: $request->ip(), userAgent: $request->userAgent(),
-    method: 'wallet');
+$session = Flink::startSession($journey, $country, clientIp: $request->ip(), userAgent: $request->userAgent(),
+    method: 'wallet', test: $request->boolean('test'));
 ```
 
 Store the session id and send the person to `$session->url`, and confirm the return and fetch the result as
@@ -432,11 +455,17 @@ Flink::fetchResult($sessionId);                               // answered withou
 
 ## Upgrading from 1.2 to 1.3
 
-Nothing to change. 1.3 adds the wallet start (`method`, appended after the existing
+Nothing breaks on upgrade. **Pass `test` with the country before FLINK lists ISO codes** (below).
+
+1.3 adds the wallet start (`method`, appended after the existing
 arguments, so positional calls keep working) and `JourneyCountry::$wallet`. It needs
 flink-services with FLNK-1687 and wallet starts turned on. Against a FLINK without FLNK-1687 a
 wallet start throws `ResultUnavailable`; against one with it but wallet starts off, `SessionRefused`
 with `wallet_mode_unavailable`.
+
+1.3 also adds `JourneyCountry::$test` and `$label`, and `startSession()` takes `test` (FLNK-1721), appended
+too. Once FLINK lists ISO codes (`AT` with `test`, instead of `at` and `at-test`), two entries can share a
+`country`, and `AT` without `test` is the live one. A stored `at` or `at-test` keeps working.
 
 ## Upgrading from 1.1 to 1.2
 
