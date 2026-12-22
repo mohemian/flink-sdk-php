@@ -1,7 +1,34 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>mohemian/renovate-config"],
+  "description": "Copies mohemian's shared 7-day policy instead of extending local>mohemian/renovate-config: that repository is private, and Renovate cannot read a private preset from a public repository. A change to the shared default.json has to be repeated here.",
+  "extends": [
+    "config:recommended"
+  ],
+  "minimumReleaseAge": "7 days",
   "packageRules": [
+    {
+      "description": "Shared policy: wait 7 days after a release. Restated as a rule because a rule from a built-in preset would beat the top-level value.",
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Shared policy: no wait for the update types that mostly carry no release timestamp, which would otherwise stay pending forever.",
+      "matchUpdateTypes": [
+        "lockFileMaintenance",
+        "pin",
+        "replacement",
+        "bump",
+        "lockfileUpdate",
+        "rollback"
+      ],
+      "minimumReleaseAge": null
+    },
     {
       "description": "Policy: minor and patch updates auto-merge (squash) after the 7-day soak; majors never do.",
       "matchUpdateTypes": [
