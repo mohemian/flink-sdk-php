@@ -1,10 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Copies mohemian's shared 7-day policy instead of extending local>mohemian/renovate-config: that repository is private, and Renovate cannot read a private preset from a public repository. A change to the shared default.json has to be repeated here.",
+  "description": "Copies mohemian's shared 7-day policy instead of extending local>mohemian/renovate-config: that repository is private, and Renovate cannot read a private preset from a public repository. A change to the shared default.json has to be repeated here. constraintsFiltering is specific to this repository: it skips releases that do not support the PHP version in composer.json, because one of those in the grouped minor and patch update makes Composer reject the whole group.",
   "extends": [
     "config:recommended"
   ],
   "minimumReleaseAge": "7 days",
+  "constraintsFiltering": "strict",
   "packageRules": [
     {
       "description": "Shared policy: wait 7 days after a release. Restated as a rule because a rule from a built-in preset would beat the top-level value.",
