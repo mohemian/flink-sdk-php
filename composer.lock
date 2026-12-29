@@ -7259,16 +7259,16 @@
         },
         {
             "name": "orchestra/testbench",
-            "version": "v10.15.0",
+            "version": "v10.15.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/testbench.git",
-                "reference": "ea1c9e7c4141e967e9e3fe3426cc1a5f8641b48b"
+                "reference": "ea461799ca569b90b9ef2745b87f60d4bb8e5503"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/testbench/zipball/ea1c9e7c4141e967e9e3fe3426cc1a5f8641b48b",
-                "reference": "ea1c9e7c4141e967e9e3fe3426cc1a5f8641b48b",
+                "url": "https://api.github.com/repos/orchestral/testbench/zipball/ea461799ca569b90b9ef2745b87f60d4bb8e5503",
+                "reference": "ea461799ca569b90b9ef2745b87f60d4bb8e5503",
                 "shasum": ""
             },
             "require": {
@@ -7276,7 +7276,7 @@
                 "fakerphp/faker": "^1.23",
                 "laravel/framework": "^12.74.0",
                 "mockery/mockery": "^1.6.10",
-                "orchestra/testbench-core": "^10.18.0",
+                "orchestra/testbench-core": "^10.18.1",
                 "orchestra/workbench": "^10.3.0",
                 "php": "^8.2",
                 "phpunit/phpunit": "^11.5.3|^12.0.1|^13.0.0",
@@ -7308,10 +7308,10 @@
             ],
             "support": {
                 "issues": "https://github.com/orchestral/testbench/issues",
-                "source": "https://github.com/orchestral/testbench/tree/v10.15.0"
+                "source": "https://github.com/orchestral/testbench/tree/v10.15.1"
             },
-            "time": "2026-12-19T11:10:57+00:00",
-            "published-time": "2026-12-19T11:11:26+00:00"
+            "time": "2026-12-22T02:39:50+00:00",
+            "published-time": "2026-12-22T02:40:27+00:00"
         },
         {
             "name": "orchestra/testbench-core",
