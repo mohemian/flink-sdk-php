@@ -7259,16 +7259,16 @@
         },
         {
             "name": "orchestra/testbench",
-            "version": "v10.14.0",
+            "version": "v10.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/testbench.git",
-                "reference": "6e599be1809fb8373f55422d8269b9e824b7f274"
+                "reference": "ea1c9e7c4141e967e9e3fe3426cc1a5f8641b48b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/testbench/zipball/6e599be1809fb8373f55422d8269b9e824b7f274",
-                "reference": "6e599be1809fb8373f55422d8269b9e824b7f274",
+                "url": "https://api.github.com/repos/orchestral/testbench/zipball/ea1c9e7c4141e967e9e3fe3426cc1a5f8641b48b",
+                "reference": "ea1c9e7c4141e967e9e3fe3426cc1a5f8641b48b",
                 "shasum": ""
             },
             "require": {
@@ -7276,7 +7276,7 @@
                 "fakerphp/faker": "^1.23",
                 "laravel/framework": "^12.74.0",
                 "mockery/mockery": "^1.6.10",
-                "orchestra/testbench-core": "^10.17.1",
+                "orchestra/testbench-core": "^10.18.0",
                 "orchestra/workbench": "^10.3.0",
                 "php": "^8.2",
                 "phpunit/phpunit": "^11.5.3|^12.0.1|^13.0.0",
@@ -7308,10 +7308,10 @@
             ],
             "support": {
                 "issues": "https://github.com/orchestral/testbench/issues",
-                "source": "https://github.com/orchestral/testbench/tree/v10.14.0"
+                "source": "https://github.com/orchestral/testbench/tree/v10.15.0"
             },
-            "time": "2026-12-11T09:32:21+00:00",
-            "published-time": "2026-12-11T09:32:37+00:00"
+            "time": "2026-12-19T11:10:57+00:00",
+            "published-time": "2026-12-19T11:11:26+00:00"
         },
         {
             "name": "orchestra/testbench-core",
@@ -8151,11 +8151,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.4.0",
+            "version": "2.4.1",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
-                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/bbf7021779e4d878e07921175373886dc8464944",
+                "reference": "bbf7021779e4d878e07921175373886dc8464944",
                 "shasum": ""
             },
             "require": {
@@ -8211,8 +8211,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00",
-            "published-time": "2026-12-04T09:28:08+00:00"
+            "time": "2026-12-21T22:18:31+00:00",
+            "published-time": "2026-12-21T22:18:53+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -8743,16 +8743,16 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.9.6",
+            "version": "2.9.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "5e5402839363b6deee8d0ced59f6d6f84ac524f5"
+                "reference": "f6376070f17ac83465b97651d9645b9860dbac0c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/5e5402839363b6deee8d0ced59f6d6f84ac524f5",
-                "reference": "5e5402839363b6deee8d0ced59f6d6f84ac524f5",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/f6376070f17ac83465b97651d9645b9860dbac0c",
+                "reference": "f6376070f17ac83465b97651d9645b9860dbac0c",
                 "shasum": ""
             },
             "require": {
@@ -8790,7 +8790,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.9.6"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.7"
             },
             "funding": [
                 {
@@ -8798,8 +8798,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-15T12:04:34+00:00",
-            "published-time": "2026-12-15T12:04:41+00:00"
+            "time": "2026-12-18T15:21:15+00:00",
+            "published-time": "2026-12-18T15:21:22+00:00"
         },
         {
             "name": "sebastian/cli-parser",
